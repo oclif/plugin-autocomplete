@@ -26,7 +26,7 @@
     "commitlint": "^19",
     "eslint": "^10",
     "eslint-config-oclif": "^7.1.10",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint-config-prettier": "^10.1.9",
     "husky": "^9.1.7",
     "lint-staged": "^15.5.2",
     "mocha": "^10.8.2",
