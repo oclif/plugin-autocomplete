@@ -1,13 +1,14 @@
 import {Args} from '@oclif/core'
 import path from 'node:path'
 
+import {quote} from '../../autocomplete/fish.js'
 import {AutocompleteBase} from '../../base.js'
 
 export default class Script extends AutocompleteBase {
   static args = {
     shell: Args.string({
       description: 'Shell type',
-      options: ['zsh', 'bash', 'powershell'],
+      options: ['zsh', 'bash', 'fish', 'powershell'],
       required: false,
     }),
   }
@@ -36,6 +37,11 @@ export default class Script extends AutocompleteBase {
         `${this.cliBin}.ps1`,
       )
       this.log(`. ${completionFuncPath}`)
+    } else if (shell === 'fish') {
+      const file = quote(this.fishCompletionFunctionPath)
+      this.log(
+        `${this.prefix}test -f ${file}; or begin; type -q ${this.cliBin}; and ${this.cliBin} autocomplete --refresh-cache >/dev/null 2>&1; end; test -f ${file}; and source ${file};${this.suffix}`,
+      )
     } else {
       this.log(
         `${this.prefix}${this.getSetupEnvVar(shell)}=${path.join(

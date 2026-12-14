@@ -9,7 +9,7 @@ export default class Index extends AutocompleteBase {
   static args = {
     shell: Args.string({
       description: 'Shell type',
-      options: ['zsh', 'bash', 'powershell'],
+      options: ['zsh', 'bash', 'fish', 'powershell'],
       required: false,
     }),
   }
@@ -19,6 +19,7 @@ export default class Index extends AutocompleteBase {
     '$ <%= config.bin %> autocomplete',
     '$ <%= config.bin %> autocomplete bash',
     '$ <%= config.bin %> autocomplete zsh',
+    '$ <%= config.bin %> autocomplete fish',
     '$ <%= config.bin %> autocomplete powershell',
     '$ <%= config.bin %> autocomplete --refresh-cache',
   ]
@@ -72,6 +73,29 @@ Setup Instructions for ${this.config.bin.toUpperCase()} CLI Autocomplete ---
   Or:
 
   ${cyan(`printf "$(${scriptCommand})" >> ~/.profile; source ~/.profile`)}
+
+2) Start using autocomplete:
+
+  ${cyan(`${this.config.bin} ${tabStr}`)}                  # Command completion
+  ${cyan(`${this.config.bin} command --${tabStr}`)}        # Flag completion
+  `
+        break
+      }
+
+      case 'fish': {
+        const names = [this.config.bin, ...(this.config.binAliases ?? [])]
+        const target = '$__fish_config_dir/completions'
+        const install =
+          names.length === 1
+            ? `${scriptCommand} > ${target}/${this.config.bin}.fish`
+            : `for name in ${names.join(' ')}; ${scriptCommand} > ${target}/$name.fish; end`
+
+        instructions += `
+1) Run this command in your terminal window:
+
+  ${cyan(`mkdir -p ${target}; and ${install}; and source ${target}/${this.config.bin}.fish`)}
+
+  The previous command creates a completion file in your fish completions directory and loads it in the current shell. New shells load it automatically the first time you complete a ${this.config.bin} command.
 
 2) Start using autocomplete:
 

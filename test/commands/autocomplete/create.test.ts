@@ -1,6 +1,7 @@
 import {Config, type Interfaces, Plugin} from '@oclif/core'
 import {expect} from 'chai'
-import {readFile} from 'node:fs/promises'
+import {mkdtemp, readFile, rm} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 
@@ -38,6 +39,23 @@ skipWindows('Create', () => {
       expect(cmd.bashCompletionFunctionPath).to.eq(`${dir}/autocomplete/functions/bash/oclif-example.bash`)
       expect(cmd.zshSetupScriptPath).to.eq(`${dir}/autocomplete/zsh_setup`)
       expect(cmd.zshCompletionFunctionPath).to.eq(`${dir}/autocomplete/functions/zsh/_oclif-example`)
+      expect((cmd as Create).fishCompletionFunctionPath).to.eq(`${dir}/autocomplete/functions/fish/oclif-example.fish`)
+    })
+
+    it('writes the fish completion file', async () => {
+      const create = cmd as Create
+      const {cacheDir} = create.config
+      const tmp = await mkdtemp(path.join(tmpdir(), 'oclif-autocomplete-'))
+      create.config.cacheDir = tmp
+      try {
+        await create.run()
+        const completion = await readFile(create.fishCompletionFunctionPath, 'utf8')
+        expect(completion).to.contain('# fish completion for oclif-example\n')
+        expect(completion).to.contain("complete -c oclif-example -n '__oclif_example_using_topic' -f -a 'autocomplete'")
+      } finally {
+        create.config.cacheDir = cacheDir
+        await rm(tmp, {force: true, recursive: true})
+      }
     })
 
     it('#bashSetupScript', () => {

@@ -93,9 +93,6 @@
     },
     "unicorn/no-unsafe-string-replacement": {
       "count": 2
-    },
-    "unicorn/prefer-simple-condition-first": {
-      "count": 2
     }
   },
   "src/commands/autocomplete/index.ts": {

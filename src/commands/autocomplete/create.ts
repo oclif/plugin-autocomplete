@@ -4,9 +4,10 @@ import path from 'node:path'
 
 import bashAutocompleteWithSpaces from '../../autocomplete/bash-spaces.js'
 import bashAutocomplete from '../../autocomplete/bash.js'
+import FishComp from '../../autocomplete/fish.js'
 import PowerShellComp from '../../autocomplete/powershell.js'
 import ZshCompWithSpaces from '../../autocomplete/zsh.js'
-import {AutocompleteBase} from '../../base.js'
+import {AutocompleteBase, shouldUseSpaceSeparator} from '../../base.js'
 
 const debug = makeDebug('autocomplete:create')
 
@@ -44,11 +45,7 @@ export default class Create extends AutocompleteBase {
 
   private get bashCompletionFunction(): string {
     const {cliBin} = this
-    const isSupportSpaces = this.config.topicSeparator === ' '
-    const bashScript =
-      process.env.OCLIF_AUTOCOMPLETE_TOPIC_SEPARATOR === 'colon' || !isSupportSpaces
-        ? bashAutocomplete
-        : bashAutocompleteWithSpaces
+    const bashScript = shouldUseSpaceSeparator(this.config) ? bashAutocompleteWithSpaces : bashAutocomplete
     return bashScript
       .concat(
         ...(this.config.binAliases?.map((alias) => `complete -F _<CLI_BIN>_autocomplete ${alias}`).join('\n') ?? []),
@@ -227,22 +224,22 @@ compinit;\n`
   }
 
   private async createFiles() {
-    // zsh
-    const isSupportSpaces = this.config.topicSeparator === ' '
+    const isSpaceSeparated = shouldUseSpaceSeparator(this.config)
 
     await Promise.all(
       [
         writeFile(this.bashSetupScriptPath, this.bashSetupScript),
         writeFile(this.bashCompletionFunctionPath, this.bashCompletionFunction),
         writeFile(this.zshSetupScriptPath, this.zshSetupScript),
+        writeFile(this.fishCompletionFunctionPath, new FishComp(this.config, isSpaceSeparated).generate()),
         // eslint-disable-next-line unicorn/prefer-spread
       ].concat(
-        process.env.OCLIF_AUTOCOMPLETE_TOPIC_SEPARATOR === 'colon' || !isSupportSpaces
-          ? [writeFile(this.zshCompletionFunctionPath, this.zshCompletionFunction)]
-          : [
+        isSpaceSeparated
+          ? [
               writeFile(this.zshCompletionFunctionPath, new ZshCompWithSpaces(this.config).generate()),
               writeFile(this.pwshCompletionFunctionPath, new PowerShellComp(this.config).generate()),
-            ],
+            ]
+          : [writeFile(this.zshCompletionFunctionPath, this.zshCompletionFunction)],
       ),
     )
   }
@@ -254,6 +251,7 @@ compinit;\n`
       mkdir(this.bashFunctionsDir, {recursive: true}),
       mkdir(this.zshFunctionsDir, {recursive: true}),
       mkdir(this.pwshFunctionsDir, {recursive: true}),
+      mkdir(this.fishFunctionsDir, {recursive: true}),
     ])
   }
 

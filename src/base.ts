@@ -1,6 +1,10 @@
-import {Command} from '@oclif/core'
+import {Command, type Config} from '@oclif/core'
 import {mkdirSync, openSync, writeSync} from 'node:fs'
 import path from 'node:path'
+
+export function shouldUseSpaceSeparator(config: Config): boolean {
+  return config.topicSeparator === ' ' && process.env.OCLIF_AUTOCOMPLETE_TOPIC_SEPARATOR !== 'colon'
+}
 
 export abstract class AutocompleteBase extends Command {
   public get acLogfilePath(): string {
@@ -17,6 +21,14 @@ export abstract class AutocompleteBase extends Command {
 
   public get cliBinEnvVar() {
     return this.config.bin.toUpperCase().replaceAll('-', '_')
+  }
+
+  public get fishCompletionFunctionPath(): string {
+    return path.join(this.fishFunctionsDir, `${this.cliBin}.fish`)
+  }
+
+  public get fishFunctionsDir(): string {
+    return path.join(this.autocompleteCacheDir, 'functions', 'fish')
   }
 
   public determineShell(shell: string) {
